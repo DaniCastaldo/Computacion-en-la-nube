@@ -844,7 +844,7 @@ CREATE TABLE soyucab.grupo (
 );
 
 CREATE TYPE soyucab.privacidad_grupo AS ENUM ('publico', 'privado', 'secreto');
-ALTER TABLE soyucab.grupo ADD COLUMN privacidad soyucab.privacidad_grupo DEFAULT 'publico';
+ALTER TABLE soyucab.grupo ADD COLUMN IF NOT EXISTS privacidad soyucab.privacidad_grupo DEFAULT 'publico';
 
 CREATE TYPE soyucab.estado_solicitud AS ENUM (
     'pendiente',
@@ -3407,3 +3407,10 @@ CREATE INDEX IF NOT EXISTS idx_participa_tipo ON soyucab.miembro_participa_event
 CREATE INDEX IF NOT EXISTS idx_participa_fecha ON soyucab.miembro_participa_evento (fecha_inscripcion);
 CREATE INDEX IF NOT EXISTS idx_evento_dependencia_fk ON soyucab.evento_dependencia (nombre_institucional);
 CREATE INDEX IF NOT EXISTS idx_evento_organizacion_fk ON soyucab.evento_organizacion (rif);
+
+-- Permisos de supabase
+
+GRANT USAGE ON SCHEMA soyucab TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA soyucab TO anon, authenticated, service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA soyucab TO anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA soyucab TO anon, authenticated, service_role;
