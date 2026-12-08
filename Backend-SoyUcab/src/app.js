@@ -23,10 +23,10 @@ const app = express();
 
 // Middlewares
 app.use(cors({
-  origin: '*',
+  origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Accept'] // Eliminamos 'Authorization' ya que no usamos Tokens
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept']
 }));
 
 app.use(express.json({ limit: '10mb' }));
@@ -166,7 +166,7 @@ app.get('/api/members/advanced-search', async (req, res) => {
 
                 if (search && search.trim()) {
                     paramCount++;
-                    query += ` AND LOWER(d.nombre) LIKE LOWER($${paramCount})`;
+                    query += ` AND LOWER(d.nombre_institucional) LIKE LOWER($${paramCount})`;
                     params.push(`%${search.trim()}%`);
                 }
 
@@ -451,7 +451,11 @@ app.use('/api/relations', relationRoutes);
 app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/interactions', require('./routes/interactionRoutes'));
-app.use('/uploads', express.static('uploads'));
+const fs = require('fs');
+const path = require('path');
+const uploadsDir = path.join(__dirname, '../uploads');
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+app.use('/uploads', express.static(uploadsDir));
 app.use('/api', searchRoutes);
 app.use('/api/user-roles', rolesRoutes);
 app.use('/api/announcements', announceRoutes);
