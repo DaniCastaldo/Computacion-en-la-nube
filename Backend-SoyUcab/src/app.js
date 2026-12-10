@@ -3,6 +3,7 @@ process.env.TZ = 'America/Caracas';
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
+const { pool } = require('./config/database');
 
 // Importar rutas
 const authRoutes = require('./routes/authRoutes');
@@ -22,6 +23,30 @@ const app = express();
 
 
 // Middlewares
+app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
+
+  res.on('finish', () => {
+    const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    const entry = JSON.stringify({
+      timestamp: new Date().toISOString(),
+      event: 'http.request',
+      method: req.method,
+      route: req.route ? `${req.baseUrl}${req.route.path}` : null,
+      status: res.statusCode,
+      durationMs: Number(durationMs.toFixed(2))
+    });
+
+    if (res.statusCode >= 500) {
+      console.error(entry);
+    } else {
+      console.log(entry);
+    }
+  });
+
+  next();
+});
+
 app.use(cors({
   origin: true,
   credentials: true,
@@ -32,16 +57,26 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Logger middleware
-app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
-  next();
-});
-
 // Ruta de salud
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
+app.get('/api/health', async (req, res) => {
+  let databaseStatus = 'ok';
+
+  try {
+    await pool.query({ text: 'SELECT 1', query_timeout: 2000 });
+  } catch (error) {
+    databaseStatus = 'unavailable';
+    console.error(JSON.stringify({
+      timestamp: new Date().toISOString(),
+      event: 'health.database_unavailable',
+      code: error.code || null
+    }));
+  }
+
+  const healthy = databaseStatus === 'ok';
+  res.set('Cache-Control', 'no-store');
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ok' : 'degraded',
+    database: { status: databaseStatus },
     service: 'SoyUCAB API',
     timestamp: new Date().toISOString(),
     version: '1.0.0',
