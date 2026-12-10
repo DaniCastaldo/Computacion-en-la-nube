@@ -2,6 +2,8 @@
 process.env.TZ = 'America/Caracas';
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
 require('dotenv').config();
 const { pool } = require('./config/database');
 
@@ -20,7 +22,10 @@ const encuestasRoutes = require('./routes/encuestasRoutes');
 
 
 const app = express();
-
+// Configuracion del proxy en Render
+if (process.env.RENDER === 'true') {
+  app.set('trust proxy', 1);
+}
 
 // Middlewares
 app.use((req, res, next) => {
@@ -47,12 +52,55 @@ app.use((req, res, next) => {
   next();
 });
 
+// Cabeceras HTTP de seguridad
+app.use(helmet());
+
+// Origenes autorizados
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGINS ||
+  'https://computacion-en-la-nube-ten.vercel.app,http://localhost:5173'
+).split(',').map(origin => origin.trim());
+
+// Configuracion de CORS
 app.use(cors({
-  origin: true,
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(null, false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'Accept']
 }));
+
+// Limite general de solicitudes
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 100,
+  skip: (req) => req.path === '/health',
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    error: 'Demasiadas solicitudes. Intente nuevamente en un minuto.'
+  }
+});
+
+// Proteccion del inicio de sesion
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    error: 'Demasiados intentos de inicio de sesion.'
+  }
+});
+
+// Aplicar los limites
+app.use('/api', apiLimiter);
+app.use('/api/auth/login', loginLimiter);
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
@@ -490,7 +538,14 @@ const fs = require('fs');
 const path = require('path');
 const uploadsDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-app.use('/uploads', express.static(uploadsDir));
+app.use('/uploads', express.static(uploadsDir, {
+  setHeaders: (res) => {
+    res.setHeader(
+      'Cross-Origin-Resource-Policy',
+      'cross-origin'
+    );
+  }
+}));
 app.use('/api', searchRoutes);
 app.use('/api/user-roles', rolesRoutes);
 app.use('/api/announcements', announceRoutes);
