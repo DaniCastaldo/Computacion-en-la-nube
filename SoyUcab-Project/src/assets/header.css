@@ -251,7 +251,7 @@ button:hover {
 }
 
 .btn-advanced-search {
-    background-image: url(../../../public/index.png);
+    background-image: url(/index.png);
     background-size: contain; /* o cover */
     background-repeat: no-repeat;
     background-position: center;
