@@ -180,6 +180,149 @@ Ninguna credencial está en el repositorio. Los archivos `.env` están ignorados
 | `RENDER` | Backend → activa `trust proxy` | Render (la define la plataforma) |
 | `VITE_API_URL` | Frontend → URL de la API | Vercel → Environment Variables |
 
+## Seguridad del backend
+
+**Responsable: Melanie Gamboa (@mela-fg).**
+
+Con el objetivo de fortalecer la seguridad del backend de SoyUCAB, se incorporaron mecanismos de protección HTTP, control de orígenes, limitación de solicitudes, gestión de secretos y actualización de dependencias.
+
+La implementación inicial se integró mediante el [Pull Request #2](https://github.com/DaniCastaldo/Computacion-en-la-nube/pull/2).
+
+### Auditoría y actualización de dependencias
+
+Se realizó una auditoría de las dependencias del backend mediante `npm audit`, identificando inicialmente 17 vulnerabilidades.
+
+Se aplicaron correcciones mediante `npm audit fix`, sin utilizar la opción `--force`, y posteriormente se actualizó bcrypt de la versión 5.1.1 a la versión 6.0.0 para eliminar dependencias transitivas vulnerables.
+
+| Etapa | Moderadas | Altas | Críticas | Total |
+|---|---:|---:|---:|---:|
+| Auditoría inicial | 5 | 10 | 2 | 17 |
+| Después de npm audit fix | 2 | 1 | 1 | 4 |
+| Auditoría final de la implementación local | 0 | 0 | 0 | 0 |
+
+Se obtuvo una reducción del 100 % de las vulnerabilidades detectadas por npm en la versión local evaluada. Adicionalmente, se verificó el funcionamiento básico de bcrypt mediante la generación y comparación de hashes de contraseñas.
+
+Este resultado no implica que toda la aplicación esté libre de vulnerabilidades.
+
+### Helmet
+
+Se incorporó Helmet como middleware de Express en `Backend-SoyUcab/src/app.js`, permitiendo establecer cabeceras HTTP de seguridad.
+
+Entre las principales protecciones se encuentran:
+
+- `Content-Security-Policy`: establece restricciones sobre los recursos que puede cargar el navegador.
+- `X-Content-Type-Options`: evita interpretaciones incorrectas del tipo de contenido.
+- `X-Frame-Options`: contribuye a prevenir ataques de clickjacking.
+- `Strict-Transport-Security`: refuerza el uso de HTTPS.
+- `Referrer-Policy`: limita la información de referencia compartida.
+- Eliminación de `X-Powered-By`: reduce la exposición de información sobre la tecnología del servidor.
+
+La implementación fue verificada mediante solicitudes HTTP al endpoint `/api`, comprobando la presencia de las cabeceras correspondientes.
+
+### Configuración de CORS
+
+Se sustituyó la configuración permisiva de CORS por una lista de orígenes autorizados, configurable mediante la variable de entorno `ALLOWED_ORIGINS`.
+
+Se contemplan el dominio de producción de Vercel, el entorno local de desarrollo y, en la versión integrada, los dominios de preview correspondientes al proyecto.
+
+Se realizaron dos pruebas:
+
+| Origen | Resultado |
+|---|---|
+| Frontend autorizado de Vercel | Presencia de Access-Control-Allow-Origin |
+| https://example.com | Ausencia de Access-Control-Allow-Origin |
+
+Ambas pruebas fueron exitosas. CORS restringe el acceso a las respuestas desde navegadores, pero no sustituye los mecanismos de autenticación y autorización.
+
+### Rate Limiting
+
+Se incorporó Express Rate Limit para reducir el abuso de solicitudes y proteger los recursos del backend.
+
+| Protección | Límite | Ventana temporal |
+|---|---:|---|
+| API general | 100 solicitudes | 1 minuto |
+| Inicio de sesión | 10 solicitudes | 15 minutos |
+
+Al superar los límites establecidos, el servidor devuelve el código `429 Too Many Requests`.
+
+El endpoint `/api/health` fue excluido del limitador general para evitar interferencias con la monitorización del servicio.
+
+También se configuró `trust proxy` para el entorno de Render, con el propósito de identificar correctamente las direcciones IP de los clientes. Su comportamiento debe verificarse en producción.
+
+#### Resultados de las pruebas locales
+
+| Prueba | Resultado observado |
+|---|---|
+| Rate Limit general | HTTP 200 hasta la solicitud 100 |
+| Exceso del límite general | HTTP 429 desde la solicitud 101 hasta la 105 |
+| Inicio de sesión con solicitudes inválidas | HTTP 400 durante los primeros 10 intentos |
+| Exceso del límite de inicio de sesión | HTTP 429 en los intentos 11 y 12 |
+
+Actualmente los contadores del limitador se almacenan en memoria. Ante un escenario de escalamiento horizontal, se recomienda utilizar un almacenamiento compartido de contadores entre las instancias del backend.
+
+### Protección de secretos
+
+Se reforzaron las reglas de `.gitignore` y `.dockerignore` para evitar la incorporación accidental de archivos de configuración sensibles al repositorio y al contexto de construcción de Docker.
+
+Se verificó mediante `git check-ignore -v` que los archivos `.env`, `.env.production`, `.env.development` y `.env.local` del backend están excluidos del control de versiones.
+
+Las credenciales deben mantenerse fuera del código fuente y administrarse mediante variables de entorno. Se recomienda igualmente coordinar su rotación ante una posible exposición.
+
+### Resultados generales de seguridad
+
+| Control | Estado |
+|---|---|
+| Auditoría de dependencias de la versión local | Exitosa |
+| Helmet | Implementado y probado |
+| CORS | Implementado y probado |
+| Rate Limit general | Implementado y probado |
+| Rate Limit de inicio de sesión | Implementado y probado |
+| Protección de secretos en Git | Verificada |
+| Protección de secretos en Docker | Implementada |
+| Integración en main | Completada |
+
+La validación integral de Docker, autenticación con la base de datos y comportamiento del proxy en producción permanece pendiente.
+
+## Métricas de infraestructura y rendimiento
+
+**Responsable: Melanie Gamboa (@mela-fg).**
+
+### Medición de latencia
+
+Se realizó un experimento para evaluar los tiempos de respuesta del backend desplegado en Render mediante solicitudes HTTP GET al endpoint `/api`.
+
+Se utilizaron curl y PowerShell para ejecutar 20 solicitudes secuenciales, con una pausa de un segundo después de cada petición.
+
+| Métrica | Resultado |
+|---|---:|
+| Solicitudes realizadas | 20 |
+| Solicitudes exitosas | 20 |
+| Tasa de éxito observada | 100 % |
+| Latencia promedio | 396,10 ms |
+| Latencia mínima | 272,53 ms |
+| Latencia máxima | 632,60 ms |
+
+#### Medición inicial
+
+| Indicador | Tiempo |
+|---|---:|
+| Resolución DNS | 11,47 ms |
+| Conexión TCP (acumulado) | 49,63 ms |
+| TTFB | 462,87 ms |
+| Tiempo total | 464,20 ms |
+
+#### Análisis de resultados
+
+Durante el experimento, todas las solicitudes fueron atendidas satisfactoriamente mediante el código HTTP 200 OK. Ninguna solicitud superó un segundo de tiempo de respuesta.
+
+Los resultados permiten caracterizar el comportamiento del endpoint bajo condiciones de baja carga. Sin embargo, no representan una prueba de estrés ni garantizan el mismo rendimiento bajo solicitudes concurrentes.
+
+Debido a que el endpoint evaluado no realiza consultas a Supabase ni Redis, los tiempos obtenidos representan la latencia básica del backend, incluyendo la comunicación por red.
+
+### Métricas de CPU y memoria RAM
+
+La utilización de CPU y el consumo de memoria RAM se evaluarán mediante las métricas proporcionadas por el dashboard de Render, permitiendo observar el comportamiento de los recursos de infraestructura asignados al backend.
+
 
 ## Escalabilidad
  
