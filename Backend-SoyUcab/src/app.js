@@ -61,13 +61,21 @@ const allowedOrigins = (
   'https://computacion-en-la-nube-ten.vercel.app,http://localhost:5173'
 ).split(',').map(origin => origin.trim());
 
+// URLs de preview de Vercel del mismo proyecto
+const vercelPreviewPattern = /^https:\/\/computacion-en-la-nube-[a-z0-9-]+-soy-ucab-front\.vercel\.app$/;
+
 // Configuracion de CORS
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(origin) || vercelPreviewPattern.test(origin)) {
       return callback(null, true);
     }
 
+    console.warn(JSON.stringify({
+      timestamp: new Date().toISOString(),
+      event: 'cors.blocked',
+      origin
+    }));
     return callback(null, false);
   },
   credentials: true,
