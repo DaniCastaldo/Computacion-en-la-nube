@@ -61,13 +61,21 @@ const allowedOrigins = (
   'https://computacion-en-la-nube-ten.vercel.app,http://localhost:5173'
 ).split(',').map(origin => origin.trim());
 
+// URLs de preview de Vercel del mismo proyecto
+const vercelPreviewPattern = /^https:\/\/computacion-en-la-nube-[a-z0-9-]+-soy-ucab-front\.vercel\.app$/;
+
 // Configuracion de CORS
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(origin) || vercelPreviewPattern.test(origin)) {
       return callback(null, true);
     }
 
+    console.warn(JSON.stringify({
+      timestamp: new Date().toISOString(),
+      event: 'cors.blocked',
+      origin
+    }));
     return callback(null, false);
   },
   credentials: true,
@@ -596,37 +604,40 @@ app.use((err, req, res, next) => {
 });
 
 // Iniciar servidor
+// Iniciar servidor (solo si se ejecuta directamente, no en las pruebas)
 const PORT = process.env.PORT || 3000;
-const server = app.listen(PORT, () => {
-  console.log('='.repeat(60));
-  console.log(` Servidor SoyUCAB iniciado`);
-  console.log(` URL: http://localhost:${PORT}`);
-  console.log(` Modo: Sin Tokens (Identificación por Email)`);
-  console.log('='.repeat(60));
-  console.log('\nEndpoints disponibles:');
-  console.log('  - GET  /api/health');
-  console.log('  - POST /api/auth/login');
-  console.log('  - GET  /api/members/:email');
-  console.log('='.repeat(60));
-  console.log('  - POST /api/posts (Crear publicación)');
-  console.log('  - GET  /api/posts (Obtener feed)');
-});
 
-const shutdown = (signal) => {
-  console.log(`\n${signal} recibido. Cerrando servidor...`);
-  server.close(() => {
-    console.log('Servidor cerrado exitosamente.');
-    process.exit(0);
+if (require.main === module) {
+  const server = app.listen(PORT, () => {
+    console.log('='.repeat(60));
+    console.log(` Servidor SoyUCAB iniciado`);
+    console.log(` URL: http://localhost:${PORT}`);
+    console.log(` Modo: Sin Tokens (Identificación por Email)`);
+    console.log('='.repeat(60));
+    console.log('\nEndpoints disponibles:');
+    console.log('  - GET  /api/health');
+    console.log('  - POST /api/auth/login');
+    console.log('  - GET  /api/members/:email');
+    console.log('='.repeat(60));
+    console.log('  - POST /api/posts (Crear publicación)');
+    console.log('  - GET  /api/posts (Obtener feed)');
   });
 
-  setTimeout(() => {
-    console.error('Forzando cierre del servidor...');
-    process.exit(1);
-  }, 10000);
-};
+  const shutdown = (signal) => {
+    console.log(`\n${signal} recibido. Cerrando servidor...`);
+    server.close(() => {
+      console.log('Servidor cerrado exitosamente.');
+      process.exit(0);
+    });
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+    setTimeout(() => {
+      console.error('Forzando cierre del servidor...');
+      process.exit(1);
+    }, 10000);
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
 
 module.exports = app;
-

@@ -15,11 +15,27 @@ Problemática que Resuelve:
 2.- Limitada proyección y seguimiento del éxito profesional de los egresados ucabistas, debido a la falta de herramientas analíticas que muestren las principales empresas contratantes y el posicionamiento global de la comunidad universitaria.  
 3.- Fragmentación de la información académica institucional, debido a la falta de un sistema unificado para consultar el catálogo de tutores activos del semestre, la oferta de asignaturas y la visualización de distinciones académicas por facultad.  
 
+Funcionalidades principales: 
+1.- Registro e inicio de sesión de miembros 
+2.- Perfiles, portafolio, relaciones y grupos
+3.- Publicaciones, interacciones, anuncios y encuestas
+4.- Búsqueda avanzada
+5.- Reportes: tutores, profesores, mapa de egresados, empresas y premios
+
 Diagrama de arquitectura:  
 
 <img width="2952" height="1542" alt="Diagrama V1" src="https://github.com/user-attachments/assets/dbc7489f-b8ce-48e3-8e29-d39fe9808ba5" />
 
 
+| Capa | Tecnología | Servicio cloud | Modelo |
+|---|---|---|---|
+| Frontend | Vue 3 + Vite | Vercel | PaaS / hosting serverless |
+| Backend / API | Node.js 18 + Express, en contenedor Docker | Render (Web Service) | PaaS (CaaS) |
+| Persistencia | PostgreSQL (schema `soyucab`) | Supabase | DBaaS |
+| Caché | Redis | Upstash | DBaaS / serverless |
+| CI/CD | GitHub Actions + auto-deploy de Vercel y Render | GitHub | SaaS |
+ 
+Flujo de una petición: El navegador carga el frontend desde Vercel, que llama por HTTPS a la API en Render. La API consulta primero Redis para los datos cacheables y si no están, se dirige a PostgreSQL en Supabase por una conexión SSL. 
 
 ## DBaaS Supabase
 
@@ -54,6 +70,34 @@ Se creó un `Dockerfile` para empaquetar la API Backend (`Backend-SoyUcab`).
   2. Si responde, el contenedor está funcionando bien.
   3. Para ver los logs de lo que pasa dentro del contenedor, se puede usar: docker logs backend-container
   4. Para apagar el contenedor cuando se termine la prueba: docker stop backend-container
+
+# CI/CD
+
+**Archivo:** `.github/workflows/ci-cd.yml`
+ 
+**Disparadores:** `push` y `pull request` a la rama `main`.
+ 
+**Etapas:**
+
+1. Checkout del código
+2. Instalación de dependencias ('npm ci')
+3. Despliegue:
+   - **Frontend:** Vercel detecta el push a `main` y hace build y deploy automático (Root Directory: `SoyUcab-Project/`).
+   - **Backend:** Render reconstruye la imagen desde el `Dockerfile` en `Backend-SoyUcab/` y la despliega.
+
+# Variables de entorno y secretos
+ 
+Ninguna credencial está en el repositorio. El archivo `.env` está en `.gitignore`, y el repositorio incluye `.env.example` con los nombres de las variables sin sus valores.
+ 
+| Variable | Dónde se usa | Dónde se configura |
+|---|---|---|
+| `DATABASE_URL` | Backend → Supabase | Render → Environment |
+| `REDIS_URL` / `UPSTASH_REDIS_REST_URL` y `_TOKEN` | Backend → Upstash | Render → Environment |
+| `PORT` | Backend | Render (lo asigna la plataforma) |
+| `NODE_ENV` | Backend | Render → Environment (`production`) |
+| `VITE_API_URL` | Frontend → URL de la API | Vercel → Environment Variables |
+ 
+
 # Despliegue en producción (Render)
 Se realizó el despliegue del contenedor backend en la plataforma PaaS Render para su ejecución continua en la nube.
 - **Plataforma:** Render (Web Service).
@@ -75,3 +119,31 @@ El frontend de la aplicación se encuentra alojado y desplegado de manera contin
 ### Ajustes Técnicos Realizados
 - **Compatibilidad de Rutas y Recursos (`Header.vue`):** Se corrigieron las referencias a URLs estáticas y rutas de imágenes en el componente `Header.vue` (`ffc96a2`) para cumplir con las políticas estrictas del motor de compilación y servidor estático de Vercel.
 - **Integración Continua (CI/CD):** Cualquier commit o *pull request* integrado a la rama principal activa un build automatizado en Vercel que actualiza el entorno de producción en tiempo real.
+
+## Escalabilidad
+ 
+### Componentes stateless y stateful
+ 
+| Componente | Tipo | Por qué |
+|---|---|---|
+| Frontend (Vercel) | Stateless | Archivos estáticos servidos desde CDN. |
+| API (Render) | Stateless | No guarda sesiones en memoria: cada petición trae lo necesario (el email del usuario) y el estado vive en la base. Se pueden levantar varias instancias iguales detrás de un balanceador. |
+| PostgreSQL (Supabase) | Stateful | Es la fuente de verdad de todos los datos. |
+| Redis (Upstash) | Stateful (volátil) | Guarda copias temporales; si se pierde, se reconstruye desde la base. |
+ 
+### Cuellos de botella identificados
+ 
+1. **Plan gratuito de Render:** el servicio se suspende tras un periodo sin tráfico y la primera petición después tarda en responder (*cold start*).
+2. **Una sola instancia** del backend: todo el tráfico pasa por un único proceso.
+3. **Conexiones a la base:** el plan gratuito de Supabase limita las conexiones simultáneas.
+4. **Consultas pesadas:** la búsqueda avanzada usa un CTE recursivo para calcular grados de separación, que se encarece a medida que crece la red de relaciones.
+5. **Reportes:** consultas con varios JOINs que se repiten mucho (mitigado con el caché).
+
+### Propuesta ante alto tráfico
+ 
+- **Backend:** pasar a un plan pago de Render y escalar horizontalmente a varias instancias. Es posible porque la API es stateless.
+- **Base de datos:** subir el plan de Supabase, usar el pooler de conexiones en modo transacción, añadir índices en las columnas de búsqueda y relaciones, y considerar réplicas de solo lectura para los reportes.
+- **Caché:** ampliar lo que se cachea y ajustar TTLs según el patrón de uso.
+- **Archivos:** servir imágenes desde almacenamiento de objetos con CDN, no desde la API.
+- **Frontend:** Vercel ya distribuye el contenido estático por CDN global.
+ 
