@@ -24,7 +24,8 @@ Funcionalidades principales:
 
 Diagrama de arquitectura:  
 
-<img width="3730" height="1925" alt="Diagrama en blanco - Página 4" src="https://github.com/user-attachments/assets/a7840236-62b5-46b1-be72-c153d3071f6f" />
+<img width="3730" height="1925" alt="Diagrama en blanco - Página 4 (1)" src="https://github.com/user-attachments/assets/f89300fc-4caf-4c72-8c48-bdadfba059d8" />
+
 
 <br><br>
 
