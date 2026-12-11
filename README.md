@@ -54,6 +54,8 @@ Se realizó el despliegue del contenedor backend en la plataforma PaaS Render pa
 curl.exe -i https://soyucab-backend.onrender.com/api/health
 ```
 
+Respuesta de /api/health con HTTP 200 y conexión a Supabase confirmada:
+<img width="3837" height="2224" alt="Screenshot 2026-12-10 235912" src="https://github.com/user-attachments/assets/f0171e3d-d429-4275-896d-9ffa6537b0f3" />
 
 
 El backend registra cada respuesta HTTP completada como un evento JSON `http.request` con la hora (`timestamp`), el método (`method`), el patrón de la ruta (`route`), el código HTTP (`status`) y la duración en milisegundos (`durationMs`). Si falla la consulta del health check, también registra el evento `health.database_unavailable`.
