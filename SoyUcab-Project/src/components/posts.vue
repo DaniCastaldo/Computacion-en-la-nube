@@ -136,7 +136,7 @@ export default {
 
         // Obtener el post
         const resPost = await axios.get(
-          `http://localhost:3000/api/posts/single/${email}/${encodeURIComponent(fechaDecoded)}`
+          `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/single/${email}/${encodeURIComponent(fechaDecoded)}`
         );
 
         if (resPost.data.success) {
@@ -145,7 +145,7 @@ export default {
           // Verificar si el usuario actual dio like
           if (this.userEmail) {
             const resLike = await axios.get(
-              `http://localhost:3000/api/interactions/check-like`,
+              `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/check-like`,
               {
                 params: {
                   email_miembro: this.userEmail,
@@ -173,7 +173,7 @@ export default {
     async loadComments() {
       try {
         const res = await axios.get(
-          `http://localhost:3000/api/posts/comments`,
+          `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/comments`,
           {
             params: {
               email_publicador: this.post.email_publicador,
@@ -196,7 +196,7 @@ export default {
       }
 
       try {
-        const res = await axios.post('http://localhost:3000/api/interactions/like', {
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/like`, {
           email_miembro_gusta: this.userEmail, 
           email_publicador_publicacion: this.post.email_publicador, 
           fecha_publicacion_publicacion: this.post.fecha_publicacion
@@ -233,7 +233,7 @@ export default {
           contenido: this.newCommentText
         };
 
-        const response = await axios.post('http://localhost:3000/api/interactions/comment', payload);
+        const response = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/comment`, payload);
         
         if (response.data.success) {
           await this.loadComments();

@@ -232,7 +232,7 @@ export default {
 
       try {
         // Usar nuevo endpoint de eventos detalles
-        let url = 'http://localhost:3000/api/reports/eventos-detalles';
+        let url = `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/reports/eventos-detalles`;
         if (this.limit) {
           url += `?limit=${this.limit}`;
         }

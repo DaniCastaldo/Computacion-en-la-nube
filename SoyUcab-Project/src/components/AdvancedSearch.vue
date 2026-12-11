@@ -209,7 +209,7 @@ export default {
         if (this.filters.carrera) params.carrera = this.filters.carrera;
         if (this.filters.pais) params.pais = this.filters.pais;
 
-        const response = await axios.get('http://localhost:3000/api/members/advanced-search', { params });
+        const response = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/members/advanced-search`, { params });
 
         if (response.data.success) {
           this.results = response.data.data;
@@ -248,7 +248,7 @@ export default {
       }
 
       try {
-        const response = await axios.post('http://localhost:3000/api/relations', {
+        const response = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/relations`, {
           usuario_origen: user.email,
           usuario_destino: email,
           seguimiento: true

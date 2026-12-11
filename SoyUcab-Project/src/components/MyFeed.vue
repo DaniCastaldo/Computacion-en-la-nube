@@ -311,7 +311,7 @@ export default {
 
     async loadFollowing() {
       try {
-        const res = await axios.get(`http://localhost:3000/api/relations/${this.userEmail}?type=sent`);
+        const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/relations/${this.userEmail}?type=sent`);
         if (res.data.success) {
           this.followingUsers = res.data.data
             .filter(r => r.estado === 'aceptada')
@@ -326,7 +326,7 @@ export default {
     async loadAll() {
       this.loadingPosts = true;
       try {
-        const resPosts = await axios.get('http://localhost:3000/api/posts');
+        const resPosts = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts`);
         if (resPosts.data.success) {
           let allPosts = resPosts.data.data;
 
@@ -344,7 +344,7 @@ export default {
           for (let post of filteredPosts) {
             try {
               const resLike = await axios.get(
-                `http://localhost:3000/api/interactions/check-like`,
+                `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/check-like`,
                 {
                   params: {
                     email_miembro: this.userEmail,
@@ -369,7 +369,7 @@ export default {
         }
 
         if (this.userEmail) {
-          const resCount = await axios.get(`http://localhost:3000/api/posts/count/${this.userEmail}`);
+          const resCount = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/count/${this.userEmail}`);
           if (resCount.data.success) {
             this.postCount = resCount.data.count;
           }
@@ -389,7 +389,7 @@ export default {
         
         console.log("💙 Intentando like con fecha:", fechaPost);
         
-        const res = await axios.post('http://localhost:3000/api/interactions/like', {
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/like`, {
           email_miembro_gusta: this.userEmail, 
           email_publicador_publicacion: post.email_publicador, 
           fecha_publicacion_publicacion: fechaPost
@@ -419,7 +419,7 @@ export default {
       if (post.showComments && post.comments.length === 0) {
         try {
           const res = await axios.get(
-            `http://localhost:3000/api/posts/comments`,
+            `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/comments`,
             {
               params: {
                 email_publicador: post.email_publicador,
@@ -461,7 +461,7 @@ async submitComment(post) {
       contenido: post.newCommentText
     };
 
-    const response = await axios.post('http://localhost:3000/api/interactions/comment', payload);
+    const response = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/comment`, payload);
     
     if (response.data.success) {
       const nuevoComentario = {
@@ -483,7 +483,7 @@ async submitComment(post) {
       this.loading = true;
       try {
         const payload = { ...this.newPost, email_publicador: this.userEmail };
-        await axios.post('http://localhost:3000/api/posts', payload);
+        await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts`, payload);
         this.newPost = {
           caption: '',
           tipo_contenido: 'texto',
@@ -503,7 +503,7 @@ async submitComment(post) {
       if (confirm("¿Estás seguro de que quieres eliminar esta publicación?")) {
         try {
           const res = await axios.delete(
-            `http://localhost:3000/api/posts/${post.email_publicador}/${encodeURIComponent(post.fecha_publicacion)}`, 
+            `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/${post.email_publicador}/${encodeURIComponent(post.fecha_publicacion)}`, 
             {
               data: { email_solicitante: this.userEmail }
             }
@@ -550,7 +550,7 @@ async submitComment(post) {
 
       try {
         // Asumiendo que tienes un endpoint para buscar usuarios
-        const res = await axios.get(`http://localhost:3000/api/members/search?q=${this.shareSearchQuery}`);
+        const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/members/search?q=${this.shareSearchQuery}`);
         if (res.data.success) {
           // Filtrar el usuario actual y los ya seleccionados
           this.shareSearchResults = res.data.data
@@ -589,7 +589,7 @@ async submitComment(post) {
           destinatarios: this.shareSelectedUsers.map(u => u.email)
         };
 
-        const res = await axios.post('http://localhost:3000/api/posts/share', payload);
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/share`, payload);
         
         if (res.data.success) {
           alert(`Post compartido con ${this.shareSelectedUsers.length} usuario(s)`);
@@ -604,7 +604,7 @@ async submitComment(post) {
 
     async fetchNotifications() {
       try {
-        const res = await axios.get(`http://localhost:3000/api/interactions/notifications/${this.userEmail}`);
+        const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/notifications/${this.userEmail}`);
         if (res.data.success) {
           this.unreadCount = res.data.data.filter(n => n.estado === 'pendiente').length;
         }

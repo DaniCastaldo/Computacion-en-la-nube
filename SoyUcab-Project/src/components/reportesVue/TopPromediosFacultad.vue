@@ -194,7 +194,7 @@ export default {
         }
 
         const response = await axios.get(
-          `http://localhost:3000/api/reports/top-promedios-facultad?${params.toString()}`
+          `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/reports/top-promedios-facultad?${params.toString()}`
         );
 
         if (response.data.success) {

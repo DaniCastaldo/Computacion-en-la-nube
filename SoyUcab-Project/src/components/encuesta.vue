@@ -379,7 +379,7 @@ export default {
     async loadEncuestas() {
       this.loadingEncuestas = true
       try {
-        const res = await axios.get('http://localhost:3000/api/encuestas')
+        const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas`)
         if (res.data.success) {
           this.encuestas = res.data.data
         }
@@ -394,7 +394,7 @@ async loadMisEncuestas() {
   this.loadingMisEncuestas = true
   try {
     const emailCodificado = encodeURIComponent(this.userEmail)
-    const res = await axios.get(`http://localhost:3000/api/encuestas/mis-encuestas/${emailCodificado}`)
+    const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas/mis-encuestas/${emailCodificado}`)
     if (res.data.success) {
       this.misEncuestas = res.data.data
     }
@@ -417,14 +417,14 @@ async loadMisEncuestas() {
     })
     
     const res = await axios.get(
-      `http://localhost:3000/api/encuestas/${tipoEncoded}/${tituloEncoded}`
+      `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas/${tipoEncoded}/${tituloEncoded}`
     )
     
     if (res.data.success) {
       this.encuestaActual = res.data.data
       
       // Verificar si ya votó
-      const votoRes = await axios.get('http://localhost:3000/api/encuestas/check-voto', {
+      const votoRes = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas/check-voto`, {
         params: {
           tipo_encuesta: encuesta.tipo_encuesta,
           titulo: encuesta.titulo,
@@ -447,7 +447,7 @@ async votar() {
   
   this.votando = true
   try {
-    const res = await axios.post('http://localhost:3000/api/encuestas/votar', {
+    const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas/votar`, {
       tipo_encuesta: this.encuestaActual.tipo_encuesta,
       titulo_encuesta: this.encuestaActual.titulo,
       numero_opcion: this.opcionSeleccionada,
@@ -509,7 +509,7 @@ async votar() {
 
       this.creatingEncuesta = true
       try {
-        const res = await axios.post('http://localhost:3000/api/encuestas', {
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas`, {
           ...this.newEncuesta,
           email_encuestador: this.userEmail,
           tipo_encuestador: this.userType
@@ -533,7 +533,7 @@ async votar() {
       if (!confirm('¿Publicar esta encuesta? Una vez publicada, será visible para todos.')) return
       
       try {
-        const res = await axios.post('http://localhost:3000/api/encuestas/publicar', {
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas/publicar`, {
           tipo_encuesta: encuesta.tipo_encuesta,
           titulo: encuesta.titulo
         })
@@ -557,7 +557,7 @@ async votar() {
       
       try {
         const res = await axios.delete(
-          `http://localhost:3000/api/encuestas/${encuesta.tipo_encuesta}/${encuesta.titulo}`,
+          `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/encuestas/${encuesta.tipo_encuesta}/${encuesta.titulo}`,
           {
             data: { email_encuestador: this.userEmail }
           }

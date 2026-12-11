@@ -55,7 +55,7 @@ export default {
   },
   async mounted() {
     try {
-      const response = await axios.get('http://localhost:3000/api/reports/top-carreras');
+      const response = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/reports/top-carreras`);
       if (response.data.success) {
         this.carreras = response.data.data;
       }
