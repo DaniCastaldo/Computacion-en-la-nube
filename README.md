@@ -24,7 +24,9 @@ Funcionalidades principales:
 
 Diagrama de arquitectura:  
 
-<img width="2952" height="1542" alt="Diagrama V1" src="https://github.com/user-attachments/assets/dbc7489f-b8ce-48e3-8e29-d39fe9808ba5" />
+<img width="3730" height="1925" alt="Diagrama en blanco - Página 4" src="https://github.com/user-attachments/assets/a7840236-62b5-46b1-be72-c153d3071f6f" />
+
+<br><br>
 
 
 | Capa | Tecnología | Servicio cloud | Modelo |
@@ -163,19 +165,21 @@ npm install
 npm test
 ```
 
-# Variables de entorno y secretos
- 
-Ninguna credencial está en el repositorio. El archivo `.env` está en `.gitignore`, y el repositorio incluye `.env.example` con los nombres de las variables sin sus valores.
- 
+## Variables de entorno y secretos
+
+Ninguna credencial está en el repositorio. Los archivos `.env` están ignorados en el `.gitignore` del backend y del frontend, y el repositorio incluye un `.env.example` con los nombres de las variables y valores de ejemplo. En el pipeline de GitHub Actions se usa una `DATABASE_URL` ficticia, porque las pruebas no se conectan a la base real.
+
 | Variable | Dónde se usa | Dónde se configura |
 |---|---|---|
 | `DATABASE_URL` | Backend → Supabase | Render → Environment |
-| `REDIS_URL` / `UPSTASH_REDIS_REST_URL` y `_TOKEN` | Backend → Upstash | Render → Environment |
-| `PORT` | Backend | Render (lo asigna la plataforma) |
-| `NODE_ENV` | Backend | Render → Environment (`production`) |
-| `VITE_API_URL` | Frontend → URL de la API | Vercel → Environment Variables |
 | `REDIS_URL` | Backend → Upstash Redis (`rediss://...`) | Render → Environment |
-| `ALLOWED_ORIGINS` | Backend → Orígenes CORS permitidos (Vercel) | Render → Environment |
+| `JWT_SECRET` / `JWT_EXPIRES_IN` | Backend → firma de tokens | Render → Environment |
+| `ALLOWED_ORIGINS` | Backend → orígenes CORS permitidos (Vercel) | Render → Environment |
+| `NODE_ENV` | Backend | Render → Environment (`production`) |
+| `PORT` | Backend | Render (lo asigna la plataforma) |
+| `RENDER` | Backend → activa `trust proxy` | Render (la define la plataforma) |
+| `VITE_API_URL` | Frontend → URL de la API | Vercel → Environment Variables |
+
 
 ## Escalabilidad
  
