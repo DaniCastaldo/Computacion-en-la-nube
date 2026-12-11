@@ -273,12 +273,12 @@ export default {
         let rolParaFiltro = this.user.tipo_rol;
         
         if (this.user.tipo_rol === 'organizacion' || this.user.tipo_rol === 'dependencia') {
-          const res = await axios.get('http://localhost:3000/api/announcements', {
+          const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/announcements`, {
             params: { creador_email: this.user.email }
           });
           this.anuncios = res.data;
         } else {
-          const res = await axios.get('http://localhost:3000/api/announcements', {
+          const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/announcements`, {
             params: { mi_rol: rolParaFiltro }
           });
           this.anuncios = res.data;
@@ -335,7 +335,7 @@ export default {
         
         console.log("📤 Enviando anuncio:", data);
         
-        const res = await axios.post('http://localhost:3000/api/announcements', data);
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/announcements`, data);
         
         if (res.data.success) {
           this.announceForm = {

@@ -229,7 +229,7 @@ export default {
 
         // Intentar buscar primero como persona (miembro)
         try {
-          const resUser = await axios.get('http://localhost:3000/api/members', {
+          const resUser = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/members`, {
             params: { search: this.email, limit: 1 }
           })
           
@@ -242,7 +242,7 @@ export default {
         } catch (e) {
           // Si no es persona, intentar buscar como dependencia
           try {
-            const resDep = await axios.get('http://localhost:3000/api/dependencies', {
+            const resDep = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/dependencies`, {
               params: { search: this.email }
             })
             
@@ -255,7 +255,7 @@ export default {
               this.profileUser.apellidos = ''
             } else {
               // Si no es dependencia, intentar como organización
-              const resOrg = await axios.get('http://localhost:3000/api/organizations', {
+              const resOrg = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/organizations`, {
                 params: { search: this.email }
               })
               
@@ -276,11 +276,11 @@ export default {
         }
 
         // Obtener conteo de posts
-        const resCount = await axios.get(`http://localhost:3000/api/posts/count/${this.email}`)
+        const resCount = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/count/${this.email}`)
         this.postCount = resCount.data.count || 0
 
         // Obtener posts
-        const resPosts = await axios.get(`http://localhost:3000/api/posts/profile/${this.email}`, {
+        const resPosts = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/profile/${this.email}`, {
           params: { viewer_email: this.currentUserEmail }
         })
         
@@ -293,7 +293,7 @@ export default {
           post.likes_count = parseInt(post.likes_count) || 0
           
           try {
-            const resLike = await axios.get('http://localhost:3000/api/interactions/check-like', {
+            const resLike = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/check-like`, {
               params: {
                 email_miembro: this.currentUserEmail,
                 email_publicador: post.email_publicador,
@@ -330,7 +330,7 @@ export default {
     async checkRelationStatus() {
       try {
         this.loadingRelation = true
-        const response = await axios.get('http://localhost:3000/api/relations/my-relations', {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/relations/my-relations`, {
           params: { user_email: this.currentUserEmail, direction: 'sent' }
         })
         if (response.data.success && response.data.data) {
@@ -345,7 +345,7 @@ export default {
 
     async followUser(isSeguimiento = true) {
       try {
-        const response = await axios.post('http://localhost:3000/api/relations', {
+        const response = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/relations`, {
           usuario_origen: this.currentUserEmail,
           usuario_destino: this.email,
           seguimiento: isSeguimiento
@@ -378,7 +378,7 @@ export default {
 
     async breakRelation() {
       try {
-        const response = await axios.delete('http://localhost:3000/api/relations', {
+        const response = await axios.delete(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/relations`, {
           data: { usuario_origen: this.currentUserEmail, usuario_destino: this.email }
         })
         if (response.data.success) {
@@ -393,7 +393,7 @@ export default {
     
     async handleLike(post) {
       try {
-        const res = await axios.post('http://localhost:3000/api/interactions/like', {
+        const res = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/like`, {
           email_miembro_gusta: this.currentUserEmail,
           email_publicador_publicacion: post.email_publicador,
           fecha_publicacion_publicacion: post.fecha_publicacion
@@ -416,7 +416,7 @@ export default {
       post.showComments = !post.showComments
       if (post.showComments && post.comments.length === 0) {
         try {
-          const res = await axios.get('http://localhost:3000/api/posts/comments', {
+          const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/posts/comments`, {
             params: { email_publicador: post.email_publicador, fecha_publicacion: post.fecha_publicacion }
           })
           if (res.data.success) post.comments = res.data.data
@@ -446,7 +446,7 @@ export default {
         console.log('📅 Fecha original:', post.fecha_publicacion)
         console.log('📅 Fecha formateada:', fechaFormateada)
         
-        const response = await axios.post('http://localhost:3000/api/interactions/comment', {
+        const response = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/comment`, {
           email_comentador: this.currentUserEmail,
           email_creador_publicacion: post.email_publicador,
           fecha_creacion_publicacion: fechaFormateada,

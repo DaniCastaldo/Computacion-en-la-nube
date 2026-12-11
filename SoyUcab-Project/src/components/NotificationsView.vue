@@ -92,7 +92,7 @@ export default {
     async fetchNotifications() {
       this.loading = true;
       try {
-        const res = await axios.get(`http://localhost:3000/api/interactions/notifications/${this.userEmail}`);
+        const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/notifications/${this.userEmail}`);
         if (res.data.success) {
           this.notifications = res.data.data;
         }
@@ -143,7 +143,7 @@ export default {
 
         // Actualizar en el servidor
         await axios.put(
-          `http://localhost:3000/api/interactions/notifications/${this.userEmail}/mark-read`,
+          `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/notifications/${this.userEmail}/mark-read`,
           { fecha_hora: notif.fecha_hora }
         );
       } catch (e) {
@@ -154,7 +154,7 @@ export default {
     async markAllAsRead() {
       try {
         await axios.put(
-          `http://localhost:3000/api/interactions/notifications/${this.userEmail}/mark-all-read`
+          `${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/interactions/notifications/${this.userEmail}/mark-all-read`
         );
         
         // Actualizar localmente

@@ -60,7 +60,7 @@ export default {
   async mounted() {
     try {
       // Ajusta la URL según tu configuración de rutas
-      const response = await axios.get('http://localhost:3000/api/reports/top-companies');
+      const response = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/reports/top-companies`);
       if (response.data.success) {
         this.empresas = response.data.data;
       }
