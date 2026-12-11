@@ -37,6 +37,28 @@ Diagrama de arquitectura:
  
 Flujo de una petición: El navegador carga el frontend desde Vercel, que llama por HTTPS a la API en Render. La API consulta primero Redis para los datos cacheables y si no están, se dirige a PostgreSQL en Supabase por una conexión SSL. 
 
+# Despliegue en producción (Render)
+Se realizó el despliegue del contenedor backend en la plataforma PaaS Render para su ejecución continua en la nube.
+- **Plataforma:** Render (Web Service).
+- **Runtime:** Docker (construido desde el Dockerfile en la carpeta `Backend-SoyUcab`).
+- **Base de Datos:** Conexión remota activa con PostgreSQL en Supabase mediante TLS/SSL.
+- **Endpoints de Verificación:**
+  1. Estado del servicio (Health Check): https://soyucab-backend.onrender.com/api/health
+  2. Catálogo de rutas de la API: https://soyucab-backend.onrender.com/api
+# Despliegue del Frontend (Vercel)
+
+El frontend de la aplicación se encuentra alojado y desplegado de manera continua mediante **Vercel** (PaaS/Serverless Hosting).
+
+### Configuración e Integración
+1. **Conexión al Repositorio:** Se vinculó el proyecto directamente con el repositorio de GitHub (`main` branch) para habilitar el despliegue automático ante nuevos cambios (Pipeline CI/CD).
+2. **Directorio Raíz (Root Directory):** Se configuró la compilación apuntando al directorio `SoyUcab-Project/` donde reside el código del cliente.
+3. **Dominio Público:** La interfaz web quedó disponible en producción a través del dominio generado por la plataforma:
+   `https://computacion-en-la-nube-ten.vercel.app`
+
+### Ajustes Técnicos Realizados
+- **Compatibilidad de Rutas y Recursos (`Header.vue`):** Se corrigieron las referencias a URLs estáticas y rutas de imágenes en el componente `Header.vue` (`ffc96a2`) para cumplir con las políticas estrictas del motor de compilación y servidor estático de Vercel.
+- **Integración Continua (CI/CD):** Cualquier commit o *pull request* integrado a la rama principal activa un build automatizado en Vercel que actualiza el entorno de producción en tiempo real.
+
 ## DBaaS Supabase
 
 Se eligió trabajar con un DBaaS por el cero mantenimiento de servidores, no hay necesidad de instalar PostgreSQL o actualizar sistemas operativos. 
@@ -118,28 +140,6 @@ Ninguna credencial está en el repositorio. El archivo `.env` está en `.gitigno
 | `VITE_API_URL` | Frontend → URL de la API | Vercel → Environment Variables |
 | `REDIS_URL` | Backend → Upstash Redis (`rediss://...`) | Render → Environment |
 | `ALLOWED_ORIGINS` | Backend → Orígenes CORS permitidos (Vercel) | Render → Environment |
-
-# Despliegue en producción (Render)
-Se realizó el despliegue del contenedor backend en la plataforma PaaS Render para su ejecución continua en la nube.
-- **Plataforma:** Render (Web Service).
-- **Runtime:** Docker (construido desde el Dockerfile en la carpeta `Backend-SoyUcab`).
-- **Base de Datos:** Conexión remota activa con PostgreSQL en Supabase mediante TLS/SSL.
-- **Endpoints de Verificación:**
-  1. Estado del servicio (Health Check): https://soyucab-backend.onrender.com/api/health
-  2. Catálogo de rutas de la API: https://soyucab-backend.onrender.com/api
-# Despliegue del Frontend (Vercel)
-
-El frontend de la aplicación se encuentra alojado y desplegado de manera continua mediante **Vercel** (PaaS/Serverless Hosting).
-
-### Configuración e Integración
-1. **Conexión al Repositorio:** Se vinculó el proyecto directamente con el repositorio de GitHub (`main` branch) para habilitar el despliegue automático ante nuevos cambios (Pipeline CI/CD).
-2. **Directorio Raíz (Root Directory):** Se configuró la compilación apuntando al directorio `SoyUcab-Project/` donde reside el código del cliente.
-3. **Dominio Público:** La interfaz web quedó disponible en producción a través del dominio generado por la plataforma:
-   `https://computacion-en-la-nube-ten.vercel.app`
-
-### Ajustes Técnicos Realizados
-- **Compatibilidad de Rutas y Recursos (`Header.vue`):** Se corrigieron las referencias a URLs estáticas y rutas de imágenes en el componente `Header.vue` (`ffc96a2`) para cumplir con las políticas estrictas del motor de compilación y servidor estático de Vercel.
-- **Integración Continua (CI/CD):** Cualquier commit o *pull request* integrado a la rama principal activa un build automatizado en Vercel que actualiza el entorno de producción en tiempo real.
 
 ## Escalabilidad
  
