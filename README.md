@@ -45,6 +45,21 @@ Se realizó el despliegue del contenedor backend en la plataforma PaaS Render pa
 - **Endpoints de Verificación:**
   1. Estado del servicio (Health Check): https://soyucab-backend.onrender.com/api/health
   2. Catálogo de rutas de la API: https://soyucab-backend.onrender.com/api
+
+## Observabilidad del backend
+
+`GET /api/health` ejecuta `SELECT 1` en PostgreSQL con el mismo pool de conexiones que usa la API para acceder a Supabase. Devuelve `200 OK` con `database.status` igual a `ok` si la consulta responde, o `503 Service Unavailable` con `database.status` igual a `unavailable` si falla.
+
+```powershell
+curl.exe -i https://soyucab-backend.onrender.com/api/health
+```
+
+
+
+El backend registra cada respuesta HTTP completada como un evento JSON `http.request` con la hora (`timestamp`), el método (`method`), el patrón de la ruta (`route`), el código HTTP (`status`) y la duración en milisegundos (`durationMs`). Si falla la consulta del health check, también registra el evento `health.database_unavailable`.
+
+Para verificarlo en producción, abre **Render → soyucab-backend → Logs → Live tail**, ejecuta el comando y busca la entrada `GET /api/health` con `status: 200` a la misma hora que la respuesta. Para la entrega, guarda el resultado del comando y la línea correspondiente del log.
+
 # Despliegue del Frontend (Vercel)
 
 El frontend de la aplicación se encuentra alojado y desplegado de manera continua mediante **Vercel** (PaaS/Serverless Hosting).
