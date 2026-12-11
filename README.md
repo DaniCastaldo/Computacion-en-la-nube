@@ -71,6 +71,26 @@ Se creó un `Dockerfile` para empaquetar la API Backend (`Backend-SoyUcab`).
   3. Para ver los logs de lo que pasa dentro del contenedor, se puede usar: docker logs backend-container
   4. Para apagar el contenedor cuando se termine la prueba: docker stop backend-container
 
+## Caché en Memoria con Redis (Upstash)
+Para reducir la latencia de lectura del feed principal de publicaciones y disminuir la carga de consultas repetitivas sobre PostgreSQL en Supabase, se implementó una capa de caché distribuida utilizando **Redis** como servicio gestionado en la nube mediante **Upstash** (modelo DBaaS / Serverless).
+
+### Arquitectura y Configuración
+* **Proveedor:** Upstash Redis (conexión segura mediante TLS/SSL utilizando el protocolo `rediss://`).
+* **Cliente en Node.js:** Paquete oficial `redis`, configurado en `Backend-SoyUcab/src/config/redis.js` mediante la variable de entorno `REDIS_URL`.
+* **Tolerancia a fallos (Graceful Degradation):** Si el servicio de Redis llegara a estar temporalmente no disponible, el backend captura el error sin detener la aplicación y resuelve las peticiones directamente contra PostgreSQL.
+
+### Estrategia Implementada: Patrón Cache-Aside
+Se aplicó el patrón **Cache-Aside (Lazy Loading)** en el controlador de publicaciones (`Backend-SoyUcab/src/controllers/postController.js`) sobre la clave `soyucab:posts:home_feed`:
+
+1. **Cache Hit:**
+   * Al recibir una petición `GET /api/posts`, el servidor consulta primero la clave `soyucab:posts:home_feed` en Redis.
+   * Si los datos existen en memoria, se devuelven directamente al cliente en formato JSON sin ejecutar consultas SQL en Supabase, reduciendo el tiempo de respuesta.
+2. **Cache Miss:**
+   * Si la clave no existe en Redis (primera consulta o tras expirar/invalidarse), el backend ejecuta la consulta en PostgreSQL, devuelve los resultados al cliente y almacena una copia serializada en Redis con un tiempo de expiración para evitar datos obsoletos indefinidos.
+3. **Invalidación de Caché :**
+   * Para garantizar la consistencia de los datos ante operaciones de escritura, cada vez que se crea (`POST /api/posts`) o elimina (`DELETE /api/posts/:email/:fecha`) una publicación, el controlador ejecuta `del('soyucab:posts:home_feed')`.
+   * Esto fuerza a que la siguiente lectura regenere el caché con la información actualizada de la base de datos.
+
 # CI/CD
 
 **Archivo:** `.github/workflows/ci-cd.yml`
@@ -96,7 +116,8 @@ Ninguna credencial está en el repositorio. El archivo `.env` está en `.gitigno
 | `PORT` | Backend | Render (lo asigna la plataforma) |
 | `NODE_ENV` | Backend | Render → Environment (`production`) |
 | `VITE_API_URL` | Frontend → URL de la API | Vercel → Environment Variables |
- 
+| `REDIS_URL` | Backend → Upstash Redis (`rediss://...`) | Render → Environment |
+| `ALLOWED_ORIGINS` | Backend → Orígenes CORS permitidos (Vercel) | Render → Environment |
 
 # Despliegue en producción (Render)
 Se realizó el despliegue del contenedor backend en la plataforma PaaS Render para su ejecución continua en la nube.
