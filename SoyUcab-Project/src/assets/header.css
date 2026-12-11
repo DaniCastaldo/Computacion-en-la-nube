@@ -156,31 +156,31 @@ img {
 
 /* Botones con iconos de fondo */
 #home {
-    background-image: url(../../../public/hogar.png);
+    background-image: url(/hogar.png);
 }
 
 #conversaciones {
-    background-image: url(../../../public/charla.png);
+    background-image: url(/charla.png);
 }
 
 #campana {
-    background-image: url(../../../public/campana.png);
+    background-image: url(/campana.png);
 }
 
 #perfil {
-    background-image: url(../../../public/usuario.png);
+    background-image: url(/usuario.png);
 }
 
 #anuncio {
-    background-image: url(../../../public/anuncio.png)
+    background-image: url(/anuncio.png);
 }
 
 #encuesta {
-    background-image: url(../../../public/polling.png)
+    background-image: url(/polling.png);
 }
 
 #search {
-    background-image: url(../../../public/index.png)  
+    background-image: url(/index.png);
 }
 
 #reportsButtom {
