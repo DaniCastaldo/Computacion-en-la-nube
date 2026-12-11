@@ -127,6 +127,25 @@ Se aplicó el patrón **Cache-Aside (Lazy Loading)** en el controlador de public
    - **Frontend:** Vercel detecta el push a `main` y hace build y deploy automático (Root Directory: `SoyUcab-Project/`).
    - **Backend:** Render reconstruye la imagen desde el `Dockerfile` en `Backend-SoyUcab/` y la despliega.
 
+## Pruebas Automatizadas y Seguridad (CI/CD)
+
+El backend cuenta con una suite de pruebas automatizadas con **Jest** y **Supertest** (`Backend-SoyUcab/tests/`) que valida tanto la disponibilidad del servicio como sus controles de seguridad:
+
+* **Pruebas Unitarias y Health Check (`tests/api.test.js`):**
+  * Verificación de estado saludable (`200 OK`) y modo degradado (`503 Service Unavailable`) en `/api/health`.
+  * Validación de endpoints de documentación (`/api`), manejo de rutas inexistentes (`404`) y filtros de búsqueda.
+* **Pruebas de Seguridad (`tests/security.test.js`):**
+  * Control de orígenes permitidos y bloqueados mediante **CORS**.
+  * Presencia de cabeceras de protección HTTP con **Helmet**.
+  * Bloqueo ante fuerza bruta y abuso de peticiones (`429 Too Many Requests`) mediante **Rate Limiting**.
+
+### Ejecución local
+```bash
+cd Backend-SoyUcab
+npm install
+npm test
+```
+
 # Variables de entorno y secretos
  
 Ninguna credencial está en el repositorio. El archivo `.env` está en `.gitignore`, y el repositorio incluye `.env.example` con los nombres de las variables sin sus valores.
