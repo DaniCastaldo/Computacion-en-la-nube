@@ -3414,3 +3414,6 @@ GRANT USAGE ON SCHEMA soyucab TO anon, authenticated, service_role;
 GRANT ALL ON ALL TABLES IN SCHEMA soyucab TO anon, authenticated, service_role;
 GRANT ALL ON ALL ROUTINES IN SCHEMA soyucab TO anon, authenticated, service_role;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA soyucab TO anon, authenticated, service_role;
+
+ALTER TABLE soyucab.miembro
+ALTER COLUMN "contraseña" TYPE VARCHAR(255);
